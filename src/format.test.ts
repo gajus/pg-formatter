@@ -169,3 +169,31 @@ test('{commaBreak: true}', (t) => {
     'INSERT INTO shoes (\n    type,\n    color,\n    price)\nVALUES (\n    "sneaker",\n    "white",\n    99)\n',
   );
 });
+
+test('throws when pg_format exits with an error', (t) => {
+  const error = t.throws(() => {
+    format('SELECT 1;', {
+      placeholder: '(',
+    });
+  });
+
+  t.truthy(error);
+  t.regex(error?.message ?? '', /Unmatched/u);
+});
+
+test('does not append stderr warnings to formatted SQL', (t) => {
+  const previous = process.env.LC_ALL;
+  process.env.LC_ALL = 'invalid_locale';
+
+  try {
+    const result = format('SELECT 1;');
+    t.is(result, 'SELECT\n    1;\n\n');
+    t.false(result.includes('perl: warning'));
+  } finally {
+    if (previous === undefined) {
+      delete process.env.LC_ALL;
+    } else {
+      process.env.LC_ALL = previous;
+    }
+  }
+});

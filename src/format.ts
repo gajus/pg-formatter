@@ -113,7 +113,7 @@ export const format = (
   const configuration = createConfiguration(userConfiguration);
   const args = createCommandLineArgs(configuration);
 
-  const { error, output } = spawnSync(
+  const { error, signal, status, stderr, stdout } = spawnSync(
     'perl',
     [executablePath, ...args.flat()],
     {
@@ -126,5 +126,10 @@ export const format = (
     throw error;
   }
 
-  return output.join('');
+  if (status !== 0 || signal !== null) {
+    const detail = stderr.trim();
+    throw new Error(detail || `pg_format exited with status ${String(status)}`);
+  }
+
+  return stdout;
 };
